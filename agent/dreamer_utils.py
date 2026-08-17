@@ -884,7 +884,7 @@ class Optimizer:
         'nadam': lambda: torch.optim.Nadam(parameters, lr, eps=eps),
         'adamax': lambda: torch.optim.Adamax(parameters, lr, eps=eps),
         'sgd': lambda: torch.optim.SGD(parameters, lr),
-        'momentum': lambda: torch.optim.SGD(lr, momentum=0.9),
+        'momentum': lambda: torch.optim.SGD(parameters, lr, momentum=0.9),
     }[opt]()
     self._scaler = torch.cuda.amp.GradScaler(enabled=use_amp)
     self._once = True
