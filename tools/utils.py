@@ -193,7 +193,7 @@ def flatten_dict(dictionary, parent_key='', separator='_'):
     for key in dictionary.keys():
         try:
             value = dictionary[key]
-        except:
+        except Exception:
             value = '??? <MISSING>'
         new_key = parent_key + separator + key if parent_key else key
         if isinstance(value, MutableMapping):

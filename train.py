@@ -400,14 +400,35 @@ class Workspace:
     @utils.retry
     def load_snapshot(self, snapshot_dir, resume=True):
         print('Loading snapshot from: ', str(snapshot_dir))
-        try:
-            snapshot = snapshot_dir / 'last_snapshot.pt' if resume else snapshot_dir
-            with snapshot.open('rb') as f:
-                payload = torch.load(f)
-        except:
-            snapshot = Path(str(snapshot_dir).replace('last_snapshot', 'second_last_snapshot'))
-            with snapshot.open('rb') as f:
-                payload = torch.load(f)
+        candidates = []
+        if resume:
+            candidates.append(snapshot_dir / 'last_snapshot.pt')
+            candidates.append(snapshot_dir / 'second_last_snapshot.pt')
+        else:
+            # Non-resume mode: snapshot_dir is already a file path
+            candidates.append(snapshot_dir)
+            # Also try replacing 'last_snapshot' in the path (for directory-style snapshots)
+            alt = Path(str(snapshot_dir).replace('last_snapshot', 'second_last_snapshot'))
+            if alt != snapshot_dir:
+                candidates.append(alt)
+
+        last_error = None
+        for snapshot in candidates:
+            if not snapshot.exists():
+                continue
+            try:
+                with snapshot.open('rb') as f:
+                    payload = torch.load(f, weights_only=False)
+                break
+            except Exception as e:
+                last_error = e
+                print(f'Warning: failed to load {snapshot}: {e}')
+        else:
+            if last_error is not None:
+                raise last_error
+            raise FileNotFoundError(
+                f"No snapshot found. Tried: {[str(c) for c in candidates]}"
+            )
         if type(payload) != dict:
             self.agent = payload
             self.agent.requires_grad_(requires_grad=False)
