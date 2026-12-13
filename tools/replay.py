@@ -17,18 +17,24 @@ from tqdm import tqdm
 
 SIG_FAILURE = -1
 
+def _episode_stem(filename):
+  name = pathlib.Path(filename).name
+  return name[:-4] if name.endswith('.npz') else name
+
 def get_length(filename):
-  if "-" in str(filename):
-    length = int(str(filename).split('-')[-1])
+  stem = _episode_stem(filename)
+  if "-" in stem:
+    length = int(stem.split('-')[-1])
   else:
-    length = int(str(filename).split('_')[-1])
+    length = int(stem.split('_')[-1])
   return length
 
 def get_idx(filename):
-  if "-" in str(filename):
-    length = int(str(filename).split('-')[0])
+  stem = _episode_stem(filename)
+  if "-" in stem:
+    length = int(stem.split('-')[0])
   else:
-    length = int(str(filename).split('_')[0])
+    length = int(stem.split('_')[0])
   return length
 
 def on_fn(): return collections.defaultdict(list) # this function is to avoid lambdas
@@ -263,12 +269,8 @@ def count_episodes(directory):
   filenames = list(directory.glob('*.npz'))
   num_episodes = len(filenames)
   if num_episodes == 0 : return 0, 0
-  if len(filenames) > 0 and "-" in str(filenames[0]):
-    num_steps = sum(int(str(n).split('-')[-1][:-4]) - 1 for n in filenames)
-    last_episode = sorted(list(int(n.stem.split('-')[0]) for n in filenames))[-1]
-  else:
-    num_steps = sum(int(str(n).split('_')[-1][:-4]) - 1 for n in filenames)
-    last_episode = sorted(list(int(n.stem.split('_')[0]) for n in filenames))[-1]
+  num_steps = sum(get_length(n) - 1 for n in filenames)
+  last_episode = max(get_idx(n) for n in filenames)
   return last_episode, num_steps
 
 def load_filenames(directory, capacity=None, minlen=1, load_first=False, load_recursive=False):
@@ -283,10 +285,7 @@ def load_filenames(directory, capacity=None, minlen=1, load_first=False, load_re
     num_episodes = 0
     ordered_filenames = filenames if load_first else reversed(filenames)
     for filename in ordered_filenames:
-      if "-" in str(filename):
-        length = int(str(filename).split('-')[-1][:-4])
-      else:
-        length = int(str(filename).split('_')[-1][:-4])
+      length = get_length(filename)
       num_steps += length
       num_episodes += 1
       if num_steps >= capacity:
