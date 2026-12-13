@@ -178,6 +178,8 @@ class ReplayBuffer(IterableDataset):
   def store_episode(self, filename=None, episode=None, run_checks=True):
     if filename is not None:
       episode = load_episode(filename)
+      if not episode:
+        return False
       if len(episode['reward'].shape) == 1:
         episode['reward'] = episode['reward'].reshape(-1, 1)
       if 'discount' not in episode:
