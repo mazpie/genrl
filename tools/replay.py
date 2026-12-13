@@ -38,6 +38,8 @@ class ReplayBuffer(IterableDataset):
   def __init__(
       self, data_specs, meta_specs, directory, length=20, capacity=0, ongoing=False, minlen=1, maxlen=0,
       prioritize_ends=False, device='cuda', load_first=False, save_episodes=True, ignore_extra_keys=False, load_recursive=False, min_t_sampling=0, **kwargs):
+    if capacity is not None and capacity < 0:
+      raise ValueError('capacity must be nonnegative or None')
     self._directory = pathlib.Path(directory).expanduser()
     self._directory.mkdir(parents=True, exist_ok=True)
     self._capacity = capacity
@@ -201,7 +203,8 @@ class ReplayBuffer(IterableDataset):
         assert len(episode[k]) == length, f'Found {episode[k].shape} VS eplen: {length}'
 
     # Enforce limit
-    while self._loaded_steps + length > self._capacity:
+    # Keep a single oversized episode so that the buffer remains sampleable.
+    while self._capacity and self._loaded_episodes and self._loaded_steps + length > self._capacity:
       for k in self._complete_eps:
         self._complete_eps[k].pop(0)
       removed_len, self._episode_lens = self._episode_lens[0], self._episode_lens[1:]
